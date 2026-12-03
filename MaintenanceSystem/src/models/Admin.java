@@ -1,5 +1,7 @@
 package models;
 
+import ui.Theme;
+
 public class Admin extends User {
     public Admin(String id, String name, String email, String password) {
         super(id, name, email, password, "ADMIN");
@@ -7,6 +9,6 @@ public class Admin extends User {
 
     @Override
     public void displayRoleBanner() {
-        System.out.println("=== ADMIN DASHBOARD | Logged in as: " + getName() + " ===");
+        Theme.printHeader("ADMIN DASHBOARD | Logged in as: " + getName());
     }
 }

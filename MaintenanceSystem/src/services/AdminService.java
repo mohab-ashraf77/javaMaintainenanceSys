@@ -10,4 +10,5 @@ public class AdminService {
     }
 
     // TODO (Haidy): Implement CRUD & search for users, requestTypes, and taskPhases
+    // Note: Protect core phases (TaskPhase.isCorePhaseName(phase.getName())) from deletion or renaming.
 }

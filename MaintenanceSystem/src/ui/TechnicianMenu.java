@@ -1,5 +1,6 @@
 package ui;
 
+import models.Technician;
 import store.DataStore;
 
 public class TechnicianMenu {
@@ -9,5 +10,8 @@ public class TechnicianMenu {
         this.store = store;
     }
 
-    // TODO (Mohab): Implement Technician console menu
+    public void show(Technician currentUser) {
+        // TODO (Mohab): Implement Technician console menu using Theme.
+        // Include an option for ProfileMenu(store).show(currentUser).
+    }
 }

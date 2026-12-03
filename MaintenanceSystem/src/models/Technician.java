@@ -1,5 +1,7 @@
 package models;
 
+import ui.Theme;
+
 public class Technician extends User {
     private String specialty;
 
@@ -13,6 +15,6 @@ public class Technician extends User {
 
     @Override
     public void displayRoleBanner() {
-        System.out.println("=== TECHNICIAN DASHBOARD (" + specialty + ") | Logged in as: " + getName() + " ===");
+        Theme.printHeader("TECHNICIAN DASHBOARD (" + specialty + ") | Logged in as: " + getName());
     }
 }

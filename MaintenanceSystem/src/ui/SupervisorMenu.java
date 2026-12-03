@@ -1,5 +1,6 @@
 package ui;
 
+import models.Supervisor;
 import store.DataStore;
 
 public class SupervisorMenu {
@@ -9,5 +10,8 @@ public class SupervisorMenu {
         this.store = store;
     }
 
-    // TODO (Mohab): Implement Supervisor console menu
+    public void show(Supervisor currentUser) {
+        // TODO (Mohab): Implement Supervisor console menu using Theme.
+        // Include options for ReportMenu(store).showSupervisorReports() and ProfileMenu(store).show(currentUser).
+    }
 }

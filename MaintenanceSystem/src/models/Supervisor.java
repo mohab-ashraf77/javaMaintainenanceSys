@@ -1,5 +1,7 @@
 package models;
 
+import ui.Theme;
+
 public class Supervisor extends User {
     public Supervisor(String id, String name, String email, String password) {
         super(id, name, email, password, "SUPERVISOR");
@@ -7,6 +9,6 @@ public class Supervisor extends User {
 
     @Override
     public void displayRoleBanner() {
-        System.out.println("=== SUPERVISOR DASHBOARD | Logged in as: " + getName() + " ===");
+        Theme.printHeader("SUPERVISOR DASHBOARD | Logged in as: " + getName());
     }
 }

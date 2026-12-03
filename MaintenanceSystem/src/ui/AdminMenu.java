@@ -1,5 +1,6 @@
 package ui;
 
+import models.Admin;
 import store.DataStore;
 
 public class AdminMenu {
@@ -9,5 +10,8 @@ public class AdminMenu {
         this.store = store;
     }
 
-    // TODO (Haidy): Implement Admin console menu
+    public void show(Admin currentUser) {
+        // TODO (Haidy): Implement Admin console menu using Theme.
+        // Include options for ReportMenu(store).showAdminReports() and ProfileMenu(store).show(currentUser).
+    }
 }

@@ -45,4 +45,20 @@ public class DataStore implements Serializable {
         }
         return null;
     }
+
+    /**
+     * Replaces all collections in this DataStore with the contents of another DataStore.
+     * Useful when deserializing into an existing shared DataStore reference.
+     */
+    public void copyFrom(DataStore other) {
+        if (other == null) return;
+        this.users.clear();
+        this.users.addAll(other.users);
+        this.requestTypes.clear();
+        this.requestTypes.addAll(other.requestTypes);
+        this.taskPhases.clear();
+        this.taskPhases.addAll(other.taskPhases);
+        this.requests.clear();
+        this.requests.addAll(other.requests);
+    }
 }

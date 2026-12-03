@@ -1,5 +1,6 @@
 package ui;
 
+import models.Employee;
 import store.DataStore;
 
 public class EmployeeMenu {
@@ -9,5 +10,8 @@ public class EmployeeMenu {
         this.store = store;
     }
 
-    // TODO (Malak): Implement Employee console menu
+    public void show(Employee currentUser) {
+        // TODO (Malak): Implement Employee console menu using Theme.
+        // Include an option for ProfileMenu(store).show(currentUser).
+    }
 }

@@ -5,7 +5,6 @@ import ui.Theme;
 
 public class Main {
     public static void main(String[] args) {
-        // أزل التعليق عن السطر التالي فقط إذا ظهرت رموز ألوان غريبة مثل [36m في شاشة NetBeans
         // Theme.setColorsEnabled(false);
 
         DataStore store = new DataStore();

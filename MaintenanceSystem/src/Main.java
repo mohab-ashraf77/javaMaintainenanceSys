@@ -1,166 +1,126 @@
-import models.*;
+import models.User;
 import services.AuthService;
+import services.DataSeeder;
+import services.FileStorageService;
 import store.DataStore;
 import ui.Theme;
 
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.io.File;
+
+/**
+ * Application entry point launching the Swing Login window and routing
+ * authenticated users through AuthService to their role-specific Swing dashboard.
+ */
 public class Main {
     public static void main(String[] args) {
-        // Theme.setColorsEnabled(false);
-
         DataStore store = new DataStore();
+        FileStorageService storage = new FileStorageService();
+        File dataFile = new File("data.txt");
+
+        if (!dataFile.exists() || !storage.load(store) || store.getUsers().isEmpty()) {
+            new DataSeeder().seed(store);
+            storage.save(store);
+        }
+
+        Theme.runOnEdt(() -> showLoginWindow(store));
+    }
+
+    private static void showLoginWindow(DataStore store) {
         AuthService authService = new AuthService(store);
 
-        // 1. تحميل البيانات عند تشغيل النظام (ربط شغل مرام)
-        initializeSystemData(store);
+        JFrame frame = Theme.createFrame("Login", 540, 440);
+        frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.setResizable(false);
 
-        // 2. طباعة البانر الرئيسي للنظام مرة واحدة عند التشغيل
-        Theme.printAppBanner();
+        frame.add(Theme.createTopBar(
+                "Maintenance & Service Request System",
+                "Sign in with your User ID or Email"
+        ), BorderLayout.NORTH);
 
-        // 3. حلقة التشغيل الرئيسية (Login / Exit)
-        boolean isRunning = true;
-        while (isRunning) {
-            Theme.printMenu(
-                "Main Portal",
-                "Exit System",
-                "Login"
-            );
+        JPanel center = new JPanel(new BorderLayout(12, 12));
+        center.setBackground(Theme.BG_CANVAS);
+        center.setBorder(new EmptyBorder(18, 24, 18, 24));
 
-            int choice = Theme.promptInt("Choose an option", 0, 1);
+        JPanel formCard = Theme.createCardPanel("Account Login");
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(6, 6, 6, 6);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
 
-            switch (choice) {
-                case 1 -> handleLogin(store, authService);
-                case 0 -> {
-                    saveAndExit(store);
-                    isRunning = false;
-                }
+        JTextField userField = Theme.createTextField(20);
+        JPasswordField passField = Theme.createPasswordField(20);
+
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.weightx = 0.32;
+        JLabel uLbl = new JLabel("ID or Email:");
+        uLbl.setFont(Theme.FONT_BOLD);
+        form.add(uLbl, gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 0.68;
+        form.add(userField, gbc);
+
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.weightx = 0.32;
+        JLabel pLbl = new JLabel("Password:");
+        pLbl.setFont(Theme.FONT_BOLD);
+        form.add(pLbl, gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 0.68;
+        form.add(passField, gbc);
+
+        JButton loginBtn = Theme.createPrimaryButton("Sign In");
+        gbc.gridx = 1;
+        gbc.gridy = 2;
+        gbc.anchor = GridBagConstraints.EAST;
+        form.add(loginBtn, gbc);
+
+        formCard.add(form, BorderLayout.CENTER);
+        center.add(formCard, BorderLayout.CENTER);
+
+        JPanel demoCard = Theme.createCardPanel("Quick Demo Accounts");
+        JPanel quickBtns = new JPanel(new GridLayout(1, 4, 8, 0));
+        quickBtns.setOpaque(false);
+        JButton empBtn = Theme.createSecondaryButton("Employee (U2)");
+        JButton supBtn = Theme.createSecondaryButton("Supervisor (U3)");
+        JButton techBtn = Theme.createSecondaryButton("Tech (U4)");
+        JButton adminBtn = Theme.createSecondaryButton("Admin (U1)");
+        empBtn.addActionListener(e -> { userField.setText("employee@test.com"); passField.setText("emp123"); });
+        supBtn.addActionListener(e -> { userField.setText("supervisor@test.com"); passField.setText("sup123"); });
+        techBtn.addActionListener(e -> { userField.setText("ali@test.com"); passField.setText("tech123"); });
+        adminBtn.addActionListener(e -> { userField.setText("admin@test.com"); passField.setText("admin123"); });
+        quickBtns.add(empBtn);
+        quickBtns.add(supBtn);
+        quickBtns.add(techBtn);
+        quickBtns.add(adminBtn);
+        demoCard.add(quickBtns, BorderLayout.CENTER);
+        center.add(demoCard, BorderLayout.SOUTH);
+
+        frame.add(center, BorderLayout.CENTER);
+
+        Runnable doLogin = () -> {
+            User user = authService.login(userField.getText(), new String(passField.getPassword()));
+            if (user == null) {
+                Theme.showError(frame, "Invalid ID/Email or password.");
+                return;
             }
-        }
-    }
+            frame.dispose();
+            authService.routeActiveUser(() -> {
+                authService.logout();
+                showLoginWindow(store);
+            });
+        };
 
-    private static void initializeSystemData(DataStore store) {
-        // TODO (Integration with Maram): Uncomment when FileStorageService & DataSeeder are pushed
-        // FileStorageService storageService = new FileStorageService();
-        // DataStore loaded = storageService.load();
-        // if (loaded != null) {
-        //     store.copyFrom(loaded);
-        //     Theme.printInfo("Loaded " + store.getRequests().size() + " requests from data.ser.");
-        // } else {
-        //     new DataSeeder(store).seed();
-        //     Theme.printInfo("Initialized default system data.");
-        // }
-
-        // --- بيانات مؤقتة لاختبار شغلك الآن (احذفها عند دمج كود مرام) ---
-        if (store.getUsers().isEmpty()) {
-            store.getUsers().add(new Admin("ADM-1", "System Admin", "admin@system.com", "1234"));
-        }
-    }
-
-    private static void handleLogin(DataStore store, AuthService authService) {
-        Theme.printHeader("User Login");
-        String idOrEmail = Theme.promptString("Enter User ID or Email");
-        String password = Theme.promptString("Enter Password");
-
-        User loggedInUser = authService.login(idOrEmail, password);
-
-        if (loggedInUser == null) {
-            Theme.printError("Login failed: Invalid ID/Email or password.");
-            Theme.pause();
-            return;
-        }
-
-        // استدعاء البانر الخاص بالدور باستخدام الـ Polymorphism
-        loggedInUser.displayRoleBanner();
-
-        // الدخول في جلسة المستخدم النشطة
-        runUserSession(store, authService);
-    }
-
-    private static void runUserSession(DataStore store, AuthService authService) {
-        while (authService.getCurrentUser() != null) {
-            User currentUser = authService.getCurrentUser();
-
-            Theme.printMenu(
-                currentUser.getRole() + " Session (" + currentUser.getName() + ")",
-                "Logout",
-                "Open " + currentUser.getRole() + " Dashboard",
-                "Update My Profile"
-            );
-
-            int choice = Theme.promptInt("Choose an option", 0, 2);
-
-            switch (choice) {
-                case 1 -> routeToRoleMenu(store, currentUser);
-                case 2 -> handleUpdateProfile(authService, currentUser);
-                case 0 -> {
-                    authService.logout();
-                    Theme.printSuccess("Logged out successfully.");
-                    Theme.pause();
-                }
-            }
-        }
-    }
-
-    private static void routeToRoleMenu(DataStore store, User user) {
-        // التوجيه الصارم حسب نوع الكائن (Role-Based Access Control)
-        if (user instanceof Admin admin) {
-            // TODO (Integration with Haidy): new AdminMenu(store, admin).show();
-            Theme.printInfo("Routing to AdminMenu (Owned by Haidy)...");
-            Theme.pause();
-        } else if (user instanceof Supervisor supervisor) {
-            // TODO (Integration with Mohab): new SupervisorMenu(store, supervisor).show();
-            Theme.printInfo("Routing to SupervisorMenu (Owned by Mohab)...");
-            Theme.pause();
-        } else if (user instanceof Technician technician) {
-            // TODO (Integration with Mohab): new TechnicianMenu(store, technician).show();
-            Theme.printInfo("Routing to TechnicianMenu (Owned by Mohab)...");
-            Theme.pause();
-        } else if (user instanceof Employee employee) {
-            // TODO (Integration with Malak): new EmployeeMenu(store, employee).show();
-            Theme.printInfo("Routing to EmployeeMenu (Owned by Malak)...");
-            Theme.pause();
-        } else {
-            Theme.printError("Unrecognized user role.");
-            Theme.pause();
-        }
-    }
-
-    private static void handleUpdateProfile(AuthService authService, User user) {
-        Theme.printHeader("Update Profile");
-        Theme.printKeyValue("User ID (Read-Only)", user.getId());
-        Theme.printKeyValue("Role", user.getRole());
-        Theme.printDivider();
-
-        // استخدام promptOptionalString للاحتفاظ بالقيمة القديمة عند الضغط على Enter
-        String newName = Theme.promptOptionalString("New Name", user.getName());
-        String newEmail = Theme.promptOptionalString("New Email", user.getEmail());
-        String newPassword = Theme.promptOptionalString("New Password", "********");
-
-        // إذا لم يكتب المستخدم كلمة مرور جديدة، نمرر null لكي لا تصبح كلمة المرور "********"
-        String finalPassword = newPassword.equals("********") ? null : newPassword;
-
-        if (!Theme.promptConfirm("Save profile changes?")) {
-            Theme.printWarning("Profile update canceled.");
-            Theme.pause();
-            return;
-        }
-
-        try {
-            boolean isUpdated = authService.updateProfile(user, newName, newEmail, finalPassword);
-            if (isUpdated) {
-                Theme.printSuccess("Profile updated successfully!");
-            } else {
-                Theme.printError("Failed to update profile: Email may already be in use.");
-            }
-        } catch (IllegalArgumentException e) {
-            Theme.printError(e.getMessage());
-        }
-
-        Theme.pause();
-    }
-
-    private static void saveAndExit(DataStore store) {
-        // TODO (Integration with Maram): Uncomment when FileStorageService is pushed
-        // new FileStorageService().save(store);
-        Theme.printSuccess("System data saved. Goodbye!");
+        loginBtn.addActionListener(e -> doLogin.run());
+        passField.addActionListener(e -> doLogin.run());
+        frame.getRootPane().setDefaultButton(loginBtn);
+        frame.setVisible(true);
     }
 }

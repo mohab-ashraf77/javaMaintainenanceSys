@@ -13,10 +13,14 @@ public class WorkLog implements Serializable {
     private final LocalDateTime logDate;
 
     public WorkLog(String technicianId, double hoursSpent, String workDescription) {
+        this(technicianId, hoursSpent, workDescription, LocalDateTime.now());
+    }
+
+    public WorkLog(String technicianId, double hoursSpent, String workDescription, LocalDateTime logDate) {
         this.technicianId = technicianId;
         this.hoursSpent = hoursSpent;
         this.workDescription = workDescription;
-        this.logDate = LocalDateTime.now();
+        this.logDate = (logDate != null) ? logDate : LocalDateTime.now();
     }
 
     public String getTechnicianId() { return technicianId; }

@@ -16,13 +16,47 @@ public class MaintenanceRequest implements Serializable {
     private final String createdByUserId;
     private String assignedTechnicianId; // null until assigned
     private TaskPhase currentPhase;
-    private final LocalDate creationDate;
+    private LocalDate creationDate;
     private final List<StatusHistory> statusHistory;
     private final List<WorkLog> workLogs;
 
     public MaintenanceRequest(String requestCode, String title, String description,
                               String location, RequestType requestType,
                               String createdByUserId, TaskPhase initialPhase) {
+        this(requestCode, title, description, location, requestType, createdByUserId, initialPhase, LocalDate.now(), true);
+    }
+
+    public MaintenanceRequest(String requestCode, String title, String description,
+                              String location, RequestType requestType,
+                              String createdByUserId, TaskPhase initialPhase,
+                              LocalDate creationDate) {
+        this(requestCode, title, description, location, requestType, createdByUserId, initialPhase, creationDate, true);
+    }
+
+    /**
+     * Reconstitution constructor for loading persisted requests with explicit creationDate
+     * and restored StatusHistory entries without synthesizing an extra initial entry.
+     */
+    public static MaintenanceRequest reconstitute(String requestCode, String title, String description,
+                                                  String location, RequestType requestType,
+                                                  String createdByUserId, TaskPhase currentPhase,
+                                                  LocalDate creationDate, List<StatusHistory> restoredHistory) {
+        MaintenanceRequest req = new MaintenanceRequest(
+                requestCode, title, description, location, requestType,
+                createdByUserId, currentPhase, creationDate, false
+        );
+        if (restoredHistory != null && !restoredHistory.isEmpty()) {
+            req.statusHistory.addAll(restoredHistory);
+        } else if (currentPhase != null) {
+            req.statusHistory.add(new StatusHistory("NONE", currentPhase.getName(), createdByUserId));
+        }
+        return req;
+    }
+
+    private MaintenanceRequest(String requestCode, String title, String description,
+                               String location, RequestType requestType,
+                               String createdByUserId, TaskPhase initialPhase,
+                               LocalDate creationDate, boolean recordInitialHistory) {
         this.requestCode = requestCode;
         this.title = title;
         this.description = description;
@@ -30,16 +64,24 @@ public class MaintenanceRequest implements Serializable {
         this.requestType = requestType;
         this.createdByUserId = createdByUserId;
         this.currentPhase = initialPhase;
-        this.creationDate = LocalDate.now();
+        this.creationDate = (creationDate != null) ? creationDate : LocalDate.now();
         this.statusHistory = new ArrayList<>();
         this.workLogs = new ArrayList<>();
-        this.statusHistory.add(new StatusHistory("NONE", initialPhase.getName(), createdByUserId));
+        if (recordInitialHistory && initialPhase != null) {
+            this.statusHistory.add(new StatusHistory("NONE", initialPhase.getName(), createdByUserId));
+        }
     }
 
     public void changePhase(TaskPhase newPhase, String changedByUserId) {
         String oldName = (this.currentPhase != null) ? this.currentPhase.getName() : "NONE";
         this.currentPhase = newPhase;
         this.statusHistory.add(new StatusHistory(oldName, newPhase.getName(), changedByUserId));
+    }
+
+    public void addStatusHistory(StatusHistory entry) {
+        if (entry != null) {
+            this.statusHistory.add(entry);
+        }
     }
 
     public void addWorkLog(WorkLog log) {
@@ -69,6 +111,11 @@ public class MaintenanceRequest implements Serializable {
     public void setAssignedTechnicianId(String assignedTechnicianId) { this.assignedTechnicianId = assignedTechnicianId; }
     public TaskPhase getCurrentPhase() { return currentPhase; }
     public LocalDate getCreationDate() { return creationDate; }
+    public void setCreationDate(LocalDate creationDate) {
+        if (creationDate != null) {
+            this.creationDate = creationDate;
+        }
+    }
     public List<StatusHistory> getStatusHistory() { return statusHistory; }
     public List<WorkLog> getWorkLogs() { return workLogs; }
 
